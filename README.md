@@ -35,6 +35,8 @@ To use another key:
 makase setup --key "SUPER + Y"
 ```
 
+The box moves to the new key. Add `--replace` to take a key that already does something, such as `SUPER + M`, which minimizes a window on a stock Omarchy.
+
 ## Use
 
 Press `SUPER + CTRL + M`, type a request and press Enter. Makase shows what it is about to do. Press Enter again to apply it, or Esc to cancel. Type `undo` to reverse the last change.
@@ -73,9 +75,10 @@ To run your own build instead, clone the source and run its `install.sh`.
 
 ```
 omarchy plugin update io.github.itsthecsguy.makase
+omarchy restart shell
 ```
 
-When an update expects a newer model, Makase downloads it the next time the plugin loads.
+The running shell keeps the old text box until it restarts. When an update expects a newer model, Makase downloads it the next time the plugin loads.
 
 ## Remove
 

@@ -23,12 +23,15 @@ Item {
   property bool opened: false
   // input | busy | setup | proposal | note
   property string phase: "input"
+  // True while apply or undo runs. Closing the box does not stop those.
+  property bool changing: false
   property string planId: ""
   property string headline: ""
   property string detail: ""
   property string replaces: ""
   property string hint: ""
   property bool failed: false
+  property bool risky: false
   property bool gotEvent: false
 
   // First run: the request waits here while the model downloads.
@@ -39,6 +42,8 @@ Item {
 
   property color background: Commons.Color.menu.background
   property color foreground: Commons.Color.menu.text
+  // Omarchy 4.6 added a warning color. On 4.5 the accent stands in for it.
+  property color caution: Commons.Color.warning || Commons.Color.accent
   property var borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
   property int cardWidth: Math.min(Style.space(640), panel.width - Style.gapsOut * 2)
 
@@ -52,6 +57,7 @@ Item {
     root.replaces = ""
     root.hint = ""
     root.failed = false
+    root.risky = false
   }
 
   function open(payloadJson) {
@@ -64,7 +70,8 @@ Item {
 
   function close() {
     // Stops a download this box started. It picks up where it left off next time.
-    proc.running = false
+    // A change that is being applied or undone runs to the end instead.
+    if (!root.changing) proc.running = false
     root.pending = ""
     root.opened = false
   }
@@ -83,6 +90,7 @@ Item {
     root.gotEvent = false
     root.needsModel = false
     root.modelReady = false
+    root.changing = args[0] === "apply" || args[0] === "undo"
     // An argument list, never a shell string, so the request cannot be read as code.
     proc.command = [root.binary].concat(args)
     proc.running = true
@@ -98,7 +106,7 @@ Item {
   }
 
   function submit() {
-    var text = input.text.trim()
+    const text = input.text.trim()
     if (root.phase === "busy" || root.phase === "setup") return
     if (root.phase === "proposal" && root.planId) {
       root.run(["apply", root.planId], strings.t("applying"))
@@ -115,7 +123,7 @@ Item {
   }
 
   function handle(line) {
-    var event
+    let event
     try { event = JSON.parse(line) } catch (e) { return }
     if (!event || typeof event.event !== "string") return
     root.gotEvent = true
@@ -126,7 +134,10 @@ Item {
       root.headline = String(event.summary || "")
       root.detail = String(event.detail || "")
       root.replaces = event.replaces ? strings.t("replaces").arg(String(event.replaces)) : ""
-      root.hint = strings.t("hint.apply")
+      // The binary marks changes people rely on, such as shutting down or
+      // turning Bluetooth off. The box says so before the second Enter.
+      root.risky = event.tier === "confirm"
+      root.hint = strings.t(root.risky ? "hint.confirm" : "hint.apply")
     } else if (event.event === "applied") {
       input.text = ""
       root.note(strings.t(event.undoable ? "applied" : "applied.noUndo"), false)
@@ -146,8 +157,8 @@ Item {
       root.headline = strings.t("setup.starting")
       root.hint = strings.t("setup.hint")
     } else if (event.event === "download") {
-      var total = Number(event.total || 0)
-      var done = Number(event.done || 0)
+      const total = Number(event.total || 0)
+      const done = Number(event.done || 0)
       root.phase = "setup"
       root.progress = total > 0 ? Math.min(1, done / total) : 0
       root.headline = total > 0 && done >= total
@@ -171,7 +182,7 @@ Item {
       proc.running = true
     } else if (root.modelReady) {
       root.modelReady = false
-      var text = root.pending
+      const text = root.pending
       root.reset()
       if (text) root.run(["ask", text], strings.t("thinking"))
     } else if (!root.gotEvent && (root.phase === "busy" || root.phase === "setup")) {
@@ -184,7 +195,10 @@ Item {
     stdout: SplitParser {
       onRead: function(line) { root.handle(line) }
     }
-    onExited: function(exitCode, exitStatus) { Qt.callLater(root.afterExit) }
+    onExited: function(exitCode, exitStatus) {
+      root.changing = false
+      Qt.callLater(root.afterExit)
+    }
   }
 
   OverlayWindow {
@@ -274,7 +288,7 @@ Item {
           opacity: 0.7
           font.family: Style.font.family
           font.pixelSize: Style.font.body
-          wrapMode: Text.WrapAnywhere
+          wrapMode: Text.Wrap
         }
 
         Text {
@@ -282,7 +296,7 @@ Item {
           width: parent.width
           textFormat: Text.PlainText
           text: root.replaces
-          color: Commons.Color.warning
+          color: root.caution
           font.family: Style.font.family
           font.pixelSize: Style.font.body
           wrapMode: Text.Wrap
@@ -293,8 +307,8 @@ Item {
           width: parent.width
           textFormat: Text.PlainText
           text: root.hint
-          color: root.foreground
-          opacity: 0.5
+          color: root.risky ? root.caution : root.foreground
+          opacity: root.risky ? 1 : 0.5
           font.family: Style.font.family
           font.pixelSize: Style.font.body
           wrapMode: Text.Wrap
