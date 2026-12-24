@@ -337,14 +337,15 @@ Item {
       root.hint = (event.changed ? strings.t("hint.changed") + " " : "") + strings.t(root.risky ? "hint.confirm" : "hint.apply")
     } else if (event.event === "applied") {
       input.text = ""
-      root.note(strings.t(event.undoable ? "applied" : "applied.noUndo"), false)
+      root.note(strings.t(event.undoable ? "applied" : "applied.noUndo") + (event.note ? " " + String(event.note) : ""), false)
     } else if (event.event === "undone") {
       input.text = ""
       root.note(strings.t("undone").arg(String(event.summary || "")), false)
     } else if (event.event === "question") {
       root.note(String(event.text || ""), false)
     } else if (event.event === "handoff") {
-      // The reason is one of a fixed list in the binary, never free text.
+      // The reason is a sentence from the binary. It can quote a part of the
+      // request, which the text shows as plain text.
       root.note(String(event.reason || "") || strings.t("handoff"), false)
     } else if (event.event === "setup") {
       // The model is not here yet. Download it once this process has exited.
