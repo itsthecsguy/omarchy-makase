@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.itsthecsguy.makase",
   "name": "Makase",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": "itsthecsguy",
   "license": "MIT",
   "description": "Type what you want changed on your desktop, and a small local model changes it.",
@@ -11,7 +11,7 @@
     "service"
   ],
   "entryPoints": {
-    "overlay": "ui-ce31050b/Makase.qml",
-    "service": "ui-ce31050b/Service.qml"
+    "overlay": "ui-2f89a102/Makase.qml",
+    "service": "ui-2f89a102/Service.qml"
   }
 }
